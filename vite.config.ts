@@ -154,6 +154,10 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            // PGLite loads pglite.data / pglite.wasm / initdb.wasm relative to
+            // its own module URL. Inlining it into _libs drops those files, so
+            // ship the whole package unbundled ("*" = full copy, not traced).
+            traceDeps: ["@electric-sql/pglite*"],
           }),
         ]
       : []),
