@@ -145,10 +145,30 @@ const database = databaseUrl
 /** Session token cookie name — also read by the live-preview popup completion page. */
 export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 
+// Better Auth 1.7 serves generic OAuth callbacks at `/callback/<id>`; the broker
+// only allows the pre-1.7 `/oauth2/callback/<id>` path. Keep advertising the old
+// path (Better Auth composes `baseURL + callbackPath` per request, so dynamic
+// preview hosts still work); `routes/api/auth/$.ts` maps it onto `/callback/<id>`.
+export const LEGACY_OAUTH_CALLBACK_PREFIX = "/oauth2/callback/";
+
+function withLegacyCallbackPath<P extends ReturnType<typeof genericOAuth>>(plugin: P): P {
+  const ids = new Set(GROK_PROVIDERS.map((p) => p.providerId));
+  return {
+    ...plugin,
+    init: async (ctx: Parameters<P["init"]>[0]) => {
+      const result = await plugin.init(ctx);
+      for (const provider of result.context.socialProviders) {
+        if (ids.has(provider.id)) provider.callbackPath = `${LEGACY_OAUTH_CALLBACK_PREFIX}${provider.id}`;
+      }
+      return result;
+    },
+  };
+}
+
 // Built separately so the `betterAuth({...})` call stays easy to edit without
 // breaking brackets (models often trip on the conditional plugin spread).
 const grokOAuthPlugin = authConfigured
-  ? genericOAuth({
+  ? withLegacyCallbackPath(genericOAuth({
       config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
         providerId,
         clientId: grokClientId as string,
@@ -166,7 +186,7 @@ const grokOAuthPlugin = authConfigured
         // and can pick (or switch) which account to sign in with.
         authorizationUrlParams: { idp, prompt: "login" },
       })),
-    })
+    }))
   : null;
 
 export const auth = betterAuth({
