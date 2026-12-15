@@ -17,6 +17,7 @@ namespace BoostPitch.Sim
         Rigidbody _rb;
         bool _grounded = true;
         bool _jumpQueued;
+        readonly AerialGuard _aerialGuard = new AerialGuard();
         readonly CarState _car = new CarState
         {
             name = SimConstants.DefaultDriver,
@@ -69,6 +70,7 @@ namespace BoostPitch.Sim
             }
             a.boost = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && _car.boost > 1f;
             a.jump = _jumpQueued;
+            a = _aerialGuard.Apply(a, _grounded);
 
             var v = _rb.linearVelocity;
             var p = _rb.position;

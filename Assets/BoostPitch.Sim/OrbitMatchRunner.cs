@@ -16,6 +16,7 @@ namespace BoostPitch.Sim
         public bool AutoKickOff = true;
         public bool PauseWhenUnfocused = true;
         WorldSnapshot _world;
+        readonly AerialGuard _aerialGuard = new AerialGuard();
 
         void Awake()
         {
@@ -40,7 +41,8 @@ namespace BoostPitch.Sim
         {
             if (_world == null || _world.phase == "menu" || _world.phase == "over") return;
             if (PauseWhenUnfocused && !Application.isFocused) return;
-            WorldStepper.Step(_world, ReadActions(), SimConstants.Dt);
+            bool onGround = _world.cars == null || _world.cars.Length == 0 || _world.cars[0].onGround;
+            WorldStepper.Step(_world, _aerialGuard.Apply(ReadActions(), onGround), SimConstants.Dt);
             SyncViews();
         }
 

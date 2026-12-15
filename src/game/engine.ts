@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { BALL_R, CAR_H, DT, FIELD, MAX_CARS, type Livery, type RosterEntry, type Snapshot } from "./types";
 import { attachInput, injectKeys, readActions, setSteerOverride } from "./input";
+import { createAerialGuard, guardAerialPitch } from "./aerialGuard";
 import type { Actions } from "./types";
 import {
   applyCarWire,
@@ -138,6 +139,7 @@ export function createEngine(canvas: HTMLCanvasElement, netRef?: { current: NetB
   let raf = 0;
   let acc = 0;
   let last = 0;
+  const aerialGuard = createAerialGuard();
   let prevPhase = world.phase;
   let prevBoost = false;
   let prevJump = false;
@@ -489,8 +491,10 @@ export function createEngine(canvas: HTMLCanvasElement, netRef?: { current: NetB
       applyNet();
       const beforeY = me?.vel.y ?? 0;
       const role = netRef?.current?.role ?? "solo";
-      if (role === "client") stepWorld(world, actions, DT, { carsOnly: true });
-      else stepWorld(world, actions, DT);
+      // Per fixed step, so the guard sees the exact step the wheels leave the ground.
+      const stepActions = guardAerialPitch(aerialGuard, actions, me?.onGround ?? true);
+      if (role === "client") stepWorld(world, stepActions, DT, { carsOnly: true });
+      else stepWorld(world, stepActions, DT);
       for (const p of world.fx) gathered.push(p);
       acc -= DT;
       if (world.phase === "play" && me) {
@@ -672,6 +676,7 @@ export function createEngine(canvas: HTMLCanvasElement, netRef?: { current: NetB
       ...snapshot(world),
       pos: { ...world.cars[0].pos },
       vel: { ...world.cars[0].vel },
+      pitch: world.cars[0].pitch,
     }),
     stepFor: (seconds: number, extra?: Partial<Actions> & { lsdCap?: number }) => {
       qaHold = true;
@@ -683,7 +688,8 @@ export function createEngine(canvas: HTMLCanvasElement, netRef?: { current: NetB
         const acts = extra ? { ...extra } : {};
         delete (acts as { lsdCap?: number }).lsdCap;
         while (t < seconds) {
-          const a = { ...readActions(), ...acts };
+          // Same guarded input path as live play; explicit QA overrides (e.g. `pitch`) still win.
+          const a = { ...guardAerialPitch(aerialGuard, readActions(), world.cars[0].onGround), ...acts };
           if (!first) first = { ...a };
           stepWorld(world, a, DT, lsdCap === undefined ? undefined : { lsdCap });
           t += DT;
@@ -778,7 +784,7 @@ declare global {
       setupGoalLabForQa?: () => Snapshot;
       scoreGoalLabForQa?: () => Snapshot;
       setupFenceForQa?: () => Snapshot;
-      getQaState?: () => Snapshot & { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } };
+      getQaState?: () => Snapshot & { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number }; pitch: number };
     };
   }
 }
