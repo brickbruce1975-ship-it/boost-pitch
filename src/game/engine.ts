@@ -158,7 +158,8 @@ export function createEngine(canvas: HTMLCanvasElement, netRef?: { current: NetB
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  // Was 1.08: the bright broadcast pass read slightly overexposed on the pitch (see MEMORY.md).
+  renderer.toneMappingExposure = 0.98;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x496d78, 125, 260);

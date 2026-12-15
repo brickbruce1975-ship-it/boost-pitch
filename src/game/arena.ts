@@ -257,21 +257,27 @@ export function makeArena(scene: THREE.Scene) {
   // Dense, readable spectator layer: instanced bodies and light sticks keep the arena lively
   // without heavyweight models, and the seeded pattern stays stable for browser/Unity captures.
   const crowdCount = 520;
+  // Per-instance colour comes from `instanceColor`; do NOT set `vertexColors` here.
+  // These geometries carry no `color` attribute and WebGL reads a missing attribute as
+  // (0,0,0,1), so `vertexColors: true` multiplied every spectator and light stick to black.
+  // Base `color` stays white so each instance colour shows as authored.
   const crowdBody = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.18, 0.25, 0.9, 6),
-    new THREE.MeshStandardMaterial({ color: 0x2a4550, roughness: 0.78, vertexColors: true }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 }),
     crowdCount,
   );
   const crowdHead = new THREE.InstancedMesh(
     new THREE.SphereGeometry(0.22, 8, 6),
-    new THREE.MeshStandardMaterial({ color: 0xd8b39b, roughness: 0.92, vertexColors: true }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
     crowdCount,
   );
+  // Thicker, unlit, over-bright sticks so they clear the bloom threshold and read at chase-cam distance.
   const crowdStick = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.11, 0.92, 0.11),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false }),
+    new THREE.BoxGeometry(0.17, 0.92, 0.17),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
     crowdCount,
   );
+  const stickWhite = new THREE.Color(0xffffff);
   crowdBody.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(crowdCount * 3), 3);
   crowdHead.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(crowdCount * 3), 3);
   crowdStick.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(crowdCount * 3), 3);
@@ -298,7 +304,8 @@ export function makeArena(scene: THREE.Scene) {
     crowdDummy.scale.set(1, 0.9 + wave * 0.7, 1);
     crowdDummy.updateMatrix();
     crowdBody.setMatrixAt(i, crowdDummy.matrix);
-    crowdColor.setHex(c.color);
+    // Shirts are a deep shade of the team colour so the bright sticks stand out against them.
+    crowdColor.setHex(c.color).multiplyScalar(0.42);
     crowdBody.setColorAt(i, crowdColor);
     crowdDummy.position.y += 0.57 + wave * 0.2;
     crowdDummy.rotation.z *= 0.45;
@@ -311,7 +318,8 @@ export function makeArena(scene: THREE.Scene) {
     crowdDummy.scale.set(1, 1.7, 1);
     crowdDummy.updateMatrix();
     crowdStick.setMatrixAt(i, crowdDummy.matrix);
-    crowdColor.setHex(c.color);
+    // Untonemapped HDR value (>1) so the bloom pass (threshold 0.72) gives each stick a glow.
+    crowdColor.setHex(c.color).lerp(stickWhite, 0.25).multiplyScalar(1.6);
     crowdStick.setColorAt(i, crowdColor);
   };
   for (let i = 0; i < crowd.length; i++) setCrowdInstance(i, 0);
