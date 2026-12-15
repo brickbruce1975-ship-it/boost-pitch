@@ -263,7 +263,7 @@ namespace BoostPitch.Sim
                 + SimConstants.LsdVisc * SimConstants.Mass * Mathf.Abs(dw))
                 * SimConstants.WheelR * Mathf.Clamp01(lsdCap);
             float tLock = Mathf.Sign(dw == 0f ? 0f : dw) * Mathf.Min(Mathf.Abs(tCap), Mathf.Abs(dw) * SimConstants.LsdK);
-            car.lock = Mathf.Clamp01((SimConstants.LsdPreload + SimConstants.LsdGain * Mathf.Abs(a.throttle)
+            car.@lock = Mathf.Clamp01((SimConstants.LsdPreload + SimConstants.LsdGain * Mathf.Abs(a.throttle)
                 + SimConstants.LsdVisc * Mathf.Min(1f, Mathf.Abs(dw) * 0.08f)) * lsdCap);
             car.wL += ((tEach - tLock - fxL * SimConstants.WheelR) / SimConstants.WheelI) * dt;
             car.wR += ((tEach + tLock - fxR * SimConstants.WheelR) / SimConstants.WheelI) * dt;
@@ -311,7 +311,7 @@ namespace BoostPitch.Sim
         {
             car.slip = 0;
             car.kappa = 0;
-            car.lock = 0;
+            car.@lock = 0;
             car.fyFilt *= 0.5f;
             car.wL *= Mathf.Max(0f, 1f - 0.9f * dt);
             car.wR *= Mathf.Max(0f, 1f - 0.9f * dt);

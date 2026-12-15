@@ -45,7 +45,7 @@ namespace BoostPitch.Sim
         public float yawRate;
         public float wL;
         public float wR;
-        public float lock;
+        public float @lock; // `lock` is a C# keyword; @ keeps the serialized field name "lock" (matches sim.ts)
     }
 
     [Serializable]
