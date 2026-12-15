@@ -1,9 +1,12 @@
 import { chromium } from "playwright";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 
 const base = process.argv[2] || "http://127.0.0.1:8080/";
 const url = `${base}${base.includes("?") ? "&" : "?"}aiqa=${Date.now()}`;
-const out = "/home/ubuntu/boost-pitch-ai-balance/ai-difficulty-self-test.json";
+// Report path: argv[3], then BOOST_PITCH_AI_REPORT, then the original container default.
+const out =
+  process.argv[3] || process.env.BOOST_PITCH_AI_REPORT || "/home/ubuntu/boost-pitch-ai-balance/ai-difficulty-self-test.json";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
@@ -165,6 +168,7 @@ try {
       pass: tierReports.every((r) => r.deterministic && r.reactionPass && r.queuePass && r.budgetPass && r.recoveryPass && r.aerialPass && r.overtimeCapPass && r.matchFinite) && monotonic.reaction && monotonic.recovery,
     };
   });
+  await mkdir(dirname(out), { recursive: true });
   await writeFile(out, `${JSON.stringify(report, null, 2)}\n`);
   for (const tier of report.tiers) {
     console.log(`${tier.deterministic && tier.reactionPass && tier.queuePass && tier.budgetPass && tier.recoveryPass && tier.aerialPass && tier.overtimeCapPass && tier.matchFinite ? "PASS" : "FAIL"} ai ${tier.tier}`, {
